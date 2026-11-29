@@ -3,9 +3,12 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { createGameServer } from '../server.mjs';
+import { createRooms } from '../src/rooms.mjs';
 
-test('creating a room renders the lobby and its settings can be edited', async t => {
-  const server = createGameServer();
+test('client renders lobby settings and updates the opponent’s confirmation without replacing selection controls', async t => {
+  let time = 0;
+  const rooms = createRooms({ clock: () => time });
+  const server = createGameServer({ rooms });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -15,7 +18,7 @@ test('creating a room renders the lobby and its settings can be edited', async t
   const listeners = new Map();
   const element = () => ({
     dataset: {},
-    classList: { remove() {} },
+    classList: { remove() {}, toggle() {} },
     addEventListener() {},
     setAttribute() {},
   });
@@ -75,5 +78,25 @@ test('creating a room renders the lobby and its settings can be edited', async t
   assert.equal(save.disabled, false);
   await runInNewContext('mutate("settings", settingsDraft);', context);
   assert.match(sidebar.innerHTML, /name="memorySeconds"[^>]*value="9"/);
+  assert.equal(nodes['#notice'].hidden, true);
+
+  const roomId = currentUrl.searchParams.get('room');
+  const host = values.get('memory-holdem:room:' + roomId);
+  const guest = 'b'.repeat(64);
+  rooms.request(roomId, guest, 'join');
+  rooms.request(roomId, host, 'ready', { ready: true });
+  rooms.request(roomId, guest, 'ready', { ready: true });
+  const { roundKey } = rooms.request(roomId, host, 'start');
+  time = 9000;
+  const status = nodes['#opponent-status'] = element();
+  await runInNewContext('poll();', context);
+  assert.match(sidebar.innerHTML, /id="opponent-status"[^>]*role="status"/);
+  assert.equal(status.textContent, '对方正在选牌');
+
+  rooms.request(roomId, guest, 'confirm', { roundKey, picks: [0, 1] });
+  // A full rerender would replace the control tree and interrupt an open selector.
+  Object.defineProperty(sidebar, 'innerHTML', { writable: false });
+  await runInNewContext('poll();', context);
+  assert.equal(status.textContent, '对方已确认手牌');
   assert.equal(nodes['#notice'].hidden, true);
 });

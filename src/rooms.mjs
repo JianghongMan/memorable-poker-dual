@@ -75,7 +75,7 @@ function view(room, index, now) {
     players: room.players.map((person, seat) => person && ({
       ready: person.ready,
       score: person.score,
-      confirmed: (revealed || seat === index) && Boolean(room.submissions[seat]),
+      confirmed: Boolean(room.submissions[seat]),
     })),
     memory: room.phase === 'memory' || revealed ? room.board.memory : null,
     community: room.phase === 'pick' || revealed ? room.board.community : null,

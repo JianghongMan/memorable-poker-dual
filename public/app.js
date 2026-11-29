@@ -91,7 +91,12 @@ function accept({ data, latency }) {
     suit = '';
     settingsDraft = null;
   }
-  const nextSignature = JSON.stringify({ ...data, serverTime: undefined });
+  // Confirmation updates only the live status, keeping the other player's controls in place.
+  const nextSignature = JSON.stringify({
+    ...data,
+    serverTime: undefined,
+    players: data.players.map(player => player && { ready: player.ready, score: player.score }),
+  });
   deadline = data.deadline === null ? null : performance.now() + data.deadline - data.serverTime - latency;
   if (state?.phase === 'pick' && data.phase !== 'pick' && issueKind === 'confirm') showIssue();
   state = data;
@@ -99,6 +104,7 @@ function accept({ data, latency }) {
     render();
     screenSignature = nextSignature;
   }
+  updateOpponentStatus();
   updateTimer();
 }
 
@@ -175,11 +181,23 @@ function selectOptions(items) {
   return items.map(([value, label]) => '<option value="' + value + '">' + label + '</option>').join('');
 }
 
+function updateOpponentStatus() {
+  const output = $('#opponent-status');
+  if (!output) return;
+  const confirmed = state.players[1 - state.you].confirmed;
+  const message = confirmed ? '对方已确认手牌' : '对方正在选牌';
+  if (output.textContent !== message) {
+    output.textContent = message;
+    output.classList.toggle('confirmed', confirmed);
+  }
+}
+
 function selection() {
   const locked = state.ownSubmission;
   const publicJoker = state.community.some(card => card[0] === 'X');
   return '<section class="panel"><h2>你的选牌</h2>' +
     (locked ? '<p>已确认位置 ' + locked.picks.map(index => index + 1).join('、') + '。</p>' :
+      '<p id="opponent-status" class="opponent-status" role="status"></p>' +
       '<p id="picked">' + pickedSummary() + '</p>' +
       (state.settings.jokers ? '<fieldset><legend>声明王' + (publicJoker ? '（必填）' : '（手牌用到王时填写）') +
         '</legend><div class="selects"><label>点数<select id="rank"><option value="">选择点数</option>' +

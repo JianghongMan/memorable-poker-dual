@@ -108,8 +108,12 @@ test('two seats, settings ownership, consent reset, hidden board and submissions
   assert.throws(() => a('confirm', { roundKey, picks: [0, 1], declaration: '2D' }), { code: 'JOKER_INVALID' });
   const weak = b('confirm', { roundKey, picks: [2, 4] });
   assert.deepEqual(weak.ownSubmission, { picks: [2, 4] });
-  assert.equal(a('state').players[1].confirmed, false);
-  assert.equal(a('state').result, null);
+  const waiting = a('state');
+  assert.deepEqual(waiting.players.map(person => person.confirmed), [false, true]);
+  assert.equal(waiting.deadline, active.deadline);
+  assert.equal(waiting.ownSubmission, null);
+  assert.equal(waiting.result, null);
+  assert.deepEqual(Object.keys(waiting.players[1]).sort(), ['confirmed', 'ready', 'score']);
   const result = a('confirm', { roundKey, picks: [0, 1], declaration: 'JH' });
   assert.equal(result.phase, 'finished');
   assert.deepEqual(result.players.map(player => player.score), [3, 0]);

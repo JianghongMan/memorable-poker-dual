@@ -39,7 +39,7 @@
 | `POST /api/rooms/:id/next` | 房主以 `{ roundKey }` 开始下一轮 |
 | `POST /api/rooms/:id/rematch` | 房主在结束后回到准备阶段 |
 
-主流程是 `lobby → memory → pick → reveal`。最终回合直接进入 `finished`。服务端在每次授权请求前推进阶段，两个截止时间均从本轮开始计算，即使玩家断开也继续流逝。客户端约每 400 毫秒轮询。回合使用唯一的 `roundKey`，旧请求无法提交到新回合。选牌时响应不含扣牌牌面或另一方确认信息。浏览器曾在记忆阶段收到牌面，游戏依赖玩家遵守记忆玩法。
+主流程是 `lobby → memory → pick → reveal`。最终回合直接进入 `finished`。服务端在每次授权请求前推进阶段，两个截止时间均从本轮开始计算，即使玩家断开也继续流逝。客户端约每 400 毫秒轮询。回合使用唯一的 `roundKey`，旧请求无法提交到新回合。选牌时，双方的 `players[].confirmed` 都会同步。响应只把自己的所选位置发给自己，扣牌牌面、对方所选位置及王声明等到揭晓时公开。浏览器曾在记忆阶段收到牌面，游戏依赖玩家遵守记忆玩法。
 
 服务端错误返回 `{ code, message }`。常见代码包括 `ROOM_MISSING`、`ROOM_FULL`、`NOT_READY`、`ROUND`、`PHASE`、`JOKER_REQUIRED` 和 `JOKER_INVALID`。服务器只记录意外错误，规则拒绝可直接从网络响应查到。
 
