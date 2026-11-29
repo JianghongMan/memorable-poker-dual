@@ -239,10 +239,16 @@ function resultPanel() {
       '<p>' + (finished ? '等待房主再开一局。' : '等待房主开始下一轮。') + '</p>') + '</section>';
 }
 
+function lobbyStartHint() {
+  if (settingsDraft) return '请先保存修改。保存后，两位玩家需要重新勾选「参加本局」。';
+  if (!state.players.every(player => player?.ready)) return '两位玩家都勾选「参加本局」后即可开始。';
+  return '';
+}
+
 function lobby() {
   const host = state.you === 0;
   const settings = settingsDraft ?? state.settings;
-  const canStart = state.players.every(player => player?.ready);
+  const startHint = lobbyStartHint();
   const marks = settingRows.map(([key, label, unit, min, max]) => '<label class="setting-row"><span>' + label +
     '</span><span class="setting-value">' + (host ? '<input type="number" inputmode="numeric" required name="' + key +
       '" min="' + min + '" max="' + max + '" value="' + (Number.isFinite(settings[key]) ? settings[key] : '') + '">' :
@@ -254,8 +260,9 @@ function lobby() {
     (host ? '<button type="submit" class="button outline wide" ' + (!settingsDraft ? 'disabled' : '') + '>保存设置</button>' : '') +
     '</form><label class="ready-row"><input type="checkbox" id="ready" ' + (state.players[state.you].ready ? 'checked' : '') +
     '><span>参加本局</span></label>' +
-    (host ? '<button type="button" class="button primary wide" data-action="start" ' + (!canStart || settingsDraft ? 'disabled' : '') +
-      '>开始游戏</button>' : '<p class="lobby-wait">勾选后，等待房主开始游戏。</p>') + '</section>';
+    (host ? '<button type="button" class="button primary wide" data-action="start" aria-describedby="start-hint" ' +
+      (startHint ? 'disabled' : '') + '>开始游戏</button><p id="start-hint" class="lobby-wait" role="status"' +
+      (startHint ? '' : ' hidden') + '>' + startHint + '</p>' : '<p class="lobby-wait">勾选后，等待房主开始游戏。</p>') + '</section>';
 }
 
 function landing() {
@@ -405,10 +412,15 @@ sidebar.addEventListener('input', event => {
   if ((target.id === 'rank' || target.id === 'suit') && issueKind === 'confirm') showIssue();
   if (target.form?.id !== 'settings') return;
   const form = target.form;
-  settingsDraft = Object.fromEntries(settingRows.map(([key]) => [key, form.elements[key].valueAsNumber]));
-  settingsDraft.jokers = form.elements.jokers.checked;
-  form.querySelector('button[type="submit"]').disabled = false;
-  $('[data-action="start"]').disabled = true;
+  const edited = Object.fromEntries(settingRows.map(([key]) => [key, form.elements[key].valueAsNumber]));
+  edited.jokers = form.elements.jokers.checked;
+  settingsDraft = Object.keys(edited).some(key => edited[key] !== state.settings[key]) ? edited : null;
+
+  const hint = lobbyStartHint();
+  form.querySelector('button[type="submit"]').disabled = !settingsDraft;
+  $('[data-action="start"]').disabled = Boolean(hint);
+  $('#start-hint').textContent = hint;
+  $('#start-hint').hidden = !hint;
 });
 
 sidebar.addEventListener('change', event => {

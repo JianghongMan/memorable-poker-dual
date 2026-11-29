@@ -30,6 +30,7 @@ test('client renders lobby settings and updates the opponent’s confirmation wi
     '#room-tag': element(),
     '#rules-button': element(),
     '[data-action="start"]': { disabled: true },
+    '#start-hint': element(),
   };
   const values = new Map();
   let currentUrl = new URL(origin);
@@ -61,12 +62,12 @@ test('client renders lobby settings and updates the opponent’s confirmation wi
   assert.equal(nodes['#notice'].hidden, true);
 
   const save = { disabled: true };
-  listeners.get('input')({
+  const editMemoryTime = seconds => listeners.get('input')({
     target: {
       form: {
         id: 'settings',
         elements: {
-          memorySeconds: { valueAsNumber: 9 },
+          memorySeconds: { valueAsNumber: seconds },
           pickSeconds: { valueAsNumber: 180 },
           rounds: { valueAsNumber: 5 },
           jokers: { checked: false },
@@ -75,6 +76,7 @@ test('client renders lobby settings and updates the opponent’s confirmation wi
       },
     },
   });
+  editMemoryTime(9);
   assert.equal(save.disabled, false);
   await runInNewContext('mutate("settings", settingsDraft);', context);
   assert.match(sidebar.innerHTML, /name="memorySeconds"[^>]*value="9"/);
@@ -86,6 +88,16 @@ test('client renders lobby settings and updates the opponent’s confirmation wi
   rooms.request(roomId, guest, 'join');
   rooms.request(roomId, host, 'ready', { ready: true });
   rooms.request(roomId, guest, 'ready', { ready: true });
+  await runInNewContext('poll();', context);
+  assert.doesNotMatch(sidebar.innerHTML, /data-action="start"[^>]*disabled/);
+  editMemoryTime(10);
+  assert.equal(nodes['[data-action="start"]'].disabled, true);
+  assert.match(nodes['#start-hint'].textContent, /请先保存修改/);
+  editMemoryTime(9);
+  assert.equal(save.disabled, true);
+  assert.equal(nodes['[data-action="start"]'].disabled, false);
+  assert.equal(nodes['#start-hint'].hidden, true);
+  assert.equal(rooms.request(roomId, host, 'state').players.every(player => player.ready), true);
   const { roundKey } = rooms.request(roomId, host, 'start');
   time = 9000;
   const status = nodes['#opponent-status'] = element();
