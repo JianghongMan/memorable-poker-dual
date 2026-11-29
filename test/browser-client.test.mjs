@@ -99,4 +99,13 @@ test('client renders lobby settings and updates the opponent’s confirmation wi
   await runInNewContext('poll();', context);
   assert.equal(status.textContent, '对方已确认手牌');
   assert.equal(nodes['#notice'].hidden, true);
+
+  Object.defineProperty(sidebar, 'innerHTML', { writable: true });
+  rooms.request(roomId, host, 'confirm', { roundKey, picks: [0, 1] });
+  delete nodes['#opponent-status'];
+  await runInNewContext('poll();', context);
+  assert.match(sidebar.innerHTML, /data-action="next">开始下一轮<\/button>.*data-action="rematch">新游戏/);
+  context.window.confirm = () => false;
+  listeners.get('click')({ target: { closest: () => ({ dataset: { action: 'rematch' } }) } });
+  assert.equal(rooms.request(roomId, host, 'state').phase, 'reveal');
 });

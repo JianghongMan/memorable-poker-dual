@@ -196,7 +196,10 @@ export function createRooms({ clock = Date.now, boardFactory = deal } = {}) {
           startRound(room, now, boardFactory);
           break;
         case 'rematch':
-          if (room.phase !== 'finished') reject(409, 'PHASE', '当前对局还没结束。');
+          if (room.phase !== 'reveal' && room.phase !== 'finished') {
+            reject(409, 'PHASE', '请在本轮结算后开启新游戏。');
+          }
+          if (payload.roundKey !== room.roundKey) reject(409, 'ROUND', '已经进入新的回合。');
           room.phase = 'lobby';
           room.round = 0;
           room.roundKey = null;

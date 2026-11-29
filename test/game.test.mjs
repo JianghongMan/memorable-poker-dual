@@ -119,7 +119,7 @@ test('two seats, settings ownership, consent reset, hidden board and submissions
   assert.deepEqual(result.players.map(player => player.score), [3, 0]);
   assert.deepEqual(result.result.players.map(player => player.submission.order), [2, 1]);
   assert.equal(b('confirm', { roundKey, picks: [0, 1] }).players[0].score, 3);
-  assert.deepEqual(a('rematch').players.map(player => [player.ready, player.score]), [[false, 0], [false, 0]]);
+  assert.deepEqual(a('rematch', { roundKey }).players.map(player => [player.ready, player.score]), [[false, 0], [false, 0]]);
   a('ready', { ready: true });
   b('ready', { ready: true });
   a('start');
@@ -144,6 +144,42 @@ test('deadline derives from prior phase even if both clients disconnect, and lat
   jump(1);
   assert.deepEqual(b('state').players.map(player => player.score), [4, 0]);
   assert.equal(a('state').phase, 'finished');
+});
+
+test('host can start a fresh game after an intermediate result with the same seats', () => {
+  const { id, a, b, jump } = setup();
+  b('join');
+  const previous = { memorySeconds: 1, pickSeconds: 3, rounds: 5, jokers: true };
+  a('settings', previous);
+  a('ready', { ready: true });
+  b('ready', { ready: true });
+  const { roundKey } = a('start');
+  assert.throws(() => a('rematch', { roundKey }), { code: 'PHASE' });
+  jump(1);
+  a('confirm', { roundKey, picks: [0, 1], declaration: 'JH' });
+  const result = b('confirm', { roundKey, picks: [2, 4] });
+  assert.equal(result.phase, 'reveal');
+  assert.equal(result.players[0].score, 4);
+  assert.throws(() => b('rematch', { roundKey }), { code: 'HOST_ONLY' });
+  assert.throws(() => a('rematch', { roundKey: 'old-round' }), { code: 'ROUND' });
+
+  const reset = a('rematch', { roundKey });
+  assert.equal(reset.id, id);
+  assert.equal(reset.phase, 'lobby');
+  assert.equal(reset.round, 0);
+  assert.equal(reset.result, null);
+  assert.deepEqual(reset.settings, previous);
+  assert.deepEqual(b('state').players.map(player => [player.ready, player.score]), [[false, 0], [false, 0]]);
+  assert.equal(b('state').you, 1);
+  assert.throws(() => a('start'), { code: 'NOT_READY' });
+  const customized = { memorySeconds: 12, pickSeconds: 90, rounds: 3, jokers: false };
+  a('settings', customized);
+  a('ready', { ready: true });
+  b('ready', { ready: true });
+  const next = a('start');
+  assert.equal(next.round, 1);
+  assert.notEqual(next.roundKey, roundKey);
+  assert.deepEqual(next.settings, customized);
 });
 
 test('a public Joker can be declared differently by each player', () => {

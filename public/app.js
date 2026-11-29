@@ -226,13 +226,16 @@ function resultPanel() {
     return '<div class="result-row"><div><strong>玩家 ' + (index === 0 ? 'A' : 'B') + '</strong><p>' + hand +
       '</p>' + (breakdown ? '<small>' + breakdown + '</small>' : '') + '</div><b>+' + entry.points + '</b></div>';
   }).join('');
+  const controls = finished
+    ? '<button type="button" class="button primary wide" data-action="rematch">再开一局</button>'
+    : '<button type="button" class="button primary wide" data-action="next">开始下一轮</button>' +
+      '<button type="button" class="button outline wide" data-action="rematch">新游戏</button>';
   return '<section class="panel results"><h2>' + (finished ? ending : '本轮得分') + '</h2>' + summary +
     '<div class="best-hand"><strong>全场最强 · ' + hands[best.rank[0]] + '</strong><p>位置 ' +
       best.picks.map(index => index + 1).join('、') + (best.declaration ? ' · 王作' + labelCard(best.declaration) : '') +
     '</p><div>' + best.hand.map(card => '<span class="' + (['H', 'D'].includes(card[1]) ? 'red' : '') + '">' + ranks[card[0]] + suits[card[1]][0] + '</span>').join('') +
     '</div></div>' +
-    (state.you === 0 ? '<button type="button" class="button primary wide" data-action="' +
-      (finished ? 'rematch' : 'next') + '">' + (finished ? '再开一局' : '开始下一轮') + '</button>' :
+    (state.you === 0 ? controls :
       '<p>' + (finished ? '等待房主再开一局。' : '等待房主开始下一轮。') + '</p>') + '</section>';
 }
 
@@ -385,6 +388,11 @@ sidebar.addEventListener('click', event => {
   if (action === 'copy') return void copyLink();
   if (action === 'confirm') {
     return void mutate(action, { roundKey: state.roundKey, picks, declaration: rank && suit ? rank + suit : null });
+  }
+  if (action === 'rematch') {
+    if (busy) return;
+    if (state.phase === 'reveal' && !window.confirm('要开启新游戏吗？这场对局的累计分数会清零，两位玩家会回到房间设置。')) return;
+    return void mutate(action, { roundKey: state.roundKey });
   }
   if (action === 'next') return void mutate(action, { roundKey: state.roundKey });
   if (action) void mutate(action);
