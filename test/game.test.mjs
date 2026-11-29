@@ -188,6 +188,44 @@ test('host can start a fresh game after an intermediate result with the same sea
   assert.deepEqual(next.settings, customized);
 });
 
+test('match report separates first confirmations from speed points and excludes timeouts from durations', () => {
+  const { a, b, jump } = setup();
+  b('join');
+  a('settings', { memorySeconds: 1, pickSeconds: 2, rounds: 3, jokers: true });
+  a('ready', { ready: true });
+  b('ready', { ready: true });
+  const first = a('start');
+  jump(1.2);
+  b('confirm', { roundKey: first.roundKey, picks: [2, 4] });
+  jump(0.65);
+  const firstResult = a('confirm', { roundKey: first.roundKey, picks: [0, 1], declaration: 'JH' });
+  assert.equal(firstResult.matchStats, null);
+
+  const second = a('next', { roundKey: first.roundKey });
+  jump(1.35);
+  b('confirm', { roundKey: second.roundKey, picks: [2, 4] });
+  jump(1.65);
+  a('next', { roundKey: second.roundKey });
+  jump(3);
+  const finished = a('state');
+  assert.equal(finished.phase, 'finished');
+  assert.deepEqual(finished.players.map(player => player.score), [3, 3]);
+  assert.deepEqual(finished.matchStats, [
+    { firstCount: 0, bestTimeMs: 850, averageTimeMs: 850, bestHandCount: 1, speedPoints: 0, timeouts: 2 },
+    { firstCount: 2, bestTimeMs: 200, averageTimeMs: 275, bestHandCount: 0, speedPoints: 1, timeouts: 1 },
+  ]);
+  assert.deepEqual(b('state').matchStats, finished.matchStats);
+  assert.equal(a('rematch', { roundKey: finished.roundKey }).matchStats, null);
+  a('settings', { memorySeconds: 1, pickSeconds: 2, rounds: 1, jokers: true });
+  a('ready', { ready: true });
+  b('ready', { ready: true });
+  a('start');
+  jump(3);
+  assert.deepEqual(a('state').matchStats, Array(2).fill(
+    { firstCount: 0, bestTimeMs: null, averageTimeMs: null, bestHandCount: 0, speedPoints: 0, timeouts: 1 }
+  ));
+});
+
 test('a public Joker can be declared differently by each player', () => {
   let now = 0;
   const rooms = createRooms({

@@ -2,6 +2,7 @@ const $ = selector => document.querySelector(selector);
 const table = $('#table');
 const sidebar = $('#sidebar');
 const notice = $('#notice');
+const matchSummary = $('#match-summary');
 const ranks = { '2': '2', '3': '3', '4': '4', '5': '5', '6': '6', '7': '7', '8': '8', '9': '9', T: '10', J: 'J', Q: 'Q', K: 'K', A: 'A' };
 const suits = { S: ['♠', '黑桃'], H: ['♥', '红桃'], D: ['♦', '方块'], C: ['♣', '梅花'] };
 const hands = ['高牌', '一对', '两对', '三条', '顺子', '同花', '葫芦', '四条', '同花顺', '皇家同花顺'];
@@ -225,11 +226,44 @@ function pickedSummary() {
   return picks.length ? '已选位置 ' + picks.map(index => index + 1).join('、') + '（' + picks.length + ' / 2）' : '在左侧牌桌选择两个位置。';
 }
 
+function formatTime(milliseconds) {
+  return milliseconds === null ? '—' : (milliseconds / 1000).toFixed(2) + ' 秒';
+}
+
+function renderMatchSummary() {
+  matchSummary.hidden = state?.phase !== 'finished';
+  if (matchSummary.hidden) {
+    matchSummary.innerHTML = '';
+    return;
+  }
+  const stats = state.matchStats;
+  const totals = state.players.map(player => player.score);
+  const ending = totals[0] === totals[1] ? '本局平手' : playerLabel(totals[0] > totals[1] ? 0 : 1) + '赢了！';
+  const bestTime = Math.min(...stats.map(player => player.bestTimeMs ?? Infinity));
+  const fastestPlayers = stats.flatMap((player, index) => player.bestTimeMs === bestTime ? [playerLabel(index)] : []);
+  const rows = [
+    ['总分', totals],
+    ['最先确认手牌', stats.map(player => player.firstCount + ' 次')],
+    ['个人最快确认', stats.map(player => formatTime(player.bestTimeMs))],
+    ['平均确认用时', stats.map(player => formatTime(player.averageTimeMs))],
+    ['达到全场最强牌型', stats.map(player => player.bestHandCount + ' 次')],
+    ['实际获得速度分', stats.map(player => player.speedPoints + ' 分')],
+    ['超时弃权', stats.map(player => player.timeouts + ' 次')],
+  ];
+  const fastest = fastestPlayers.length
+    ? '<p class="match-fastest"><strong>全场最快</strong> ' + fastestPlayers.join('、') + ' · ' + formatTime(bestTime) + '</p>'
+    : '';
+  matchSummary.innerHTML = '<div class="match-banner"><h2 id="match-winner">' + ending + '</h2><p>' +
+    totals.join(' : ') + ' <span>· 共 ' + state.round + ' 轮</span></p>' + fastest + '</div>' +
+    '<table><caption>整局统计</caption><thead><tr><th scope="col">项目</th><th scope="col">' + playerLabel(0) +
+    '</th><th scope="col">' + playerLabel(1) + '</th></tr></thead><tbody>' +
+    rows.map(([label, values]) => '<tr><th scope="row">' + label + '</th><td>' + values[0] +
+      '</td><td>' + values[1] + '</td></tr>').join('') + '</tbody></table>';
+}
+
 function resultPanel() {
   const { best, players: scores } = state.result;
   const finished = state.phase === 'finished';
-  const totals = state.players.map(player => player.score);
-  const ending = totals[0] === totals[1] ? '整局平局' : playerLabel(totals[0] > totals[1] ? 0 : 1) + ' 获胜';
   const summary = scores.map((entry, index) => {
     const selected = entry.submission;
     const hand = selected ? hands[selected.rank[0]] + ' · 位置 ' + selected.picks.map(position => position + 1).join('、') +
@@ -243,7 +277,7 @@ function resultPanel() {
     ? '<button type="button" class="button primary wide" data-action="rematch">再开一局</button>'
     : '<button type="button" class="button primary wide" data-action="next">开始下一轮</button>' +
       '<button type="button" class="button outline wide" data-action="rematch">新游戏</button>';
-  return '<section class="panel results"><h2>' + (finished ? ending : '本轮得分') + '</h2>' + summary +
+  return '<section class="panel results"><h2>' + (finished ? '最后一轮得分' : '本轮得分') + '</h2>' + summary +
     '<div class="best-hand"><strong>全场最强 · ' + hands[best.rank[0]] + '</strong><p>位置 ' +
       best.picks.map(index => index + 1).join('、') + (best.declaration ? ' · 王作' + labelCard(best.declaration) : '') +
     '</p><div>' + best.hand.map(card => '<span class="' + (['H', 'D'].includes(card[1]) ? 'red' : '') + '">' + ranks[card[0]] + suits[card[1]][0] + '</span>').join('') +
@@ -293,6 +327,7 @@ function landing() {
 }
 
 function render() {
+  renderMatchSummary();
   renderTable();
   const phase = state?.phase;
   document.body.dataset.screen = phase ?? 'lobby';

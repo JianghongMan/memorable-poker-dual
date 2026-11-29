@@ -30,6 +30,7 @@ test('client renders lobby settings and updates the opponent’s confirmation wi
     '#table': element(),
     '#sidebar': sidebar,
     '#notice': element(),
+    '#match-summary': element(),
     '#room-tag': element(),
     '#rules-button': element(),
     '[data-action="start"]': { disabled: true },
@@ -93,6 +94,7 @@ test('client renders lobby settings and updates the opponent’s confirmation wi
   const host = values.get('memory-holdem:room:' + roomId);
   const guest = 'b'.repeat(64);
   rooms.request(roomId, guest, 'join');
+  rooms.request(roomId, guest, 'name', { name: '阿杰' });
   rooms.request(roomId, host, 'ready', { ready: true });
   rooms.request(roomId, guest, 'ready', { ready: true });
   await runInNewContext('poll();', context);
@@ -127,4 +129,17 @@ test('client renders lobby settings and updates the opponent’s confirmation wi
   context.window.confirm = () => false;
   listeners.get('click')({ target: { closest: () => ({ dataset: { action: 'rematch' } }) } });
   assert.equal(rooms.request(roomId, host, 'state').phase, 'reveal');
+
+  const summary = nodes['#match-summary'];
+  assert.equal(summary.hidden, true);
+  let currentRoundKey = roundKey;
+  for (let round = 2; round <= 5; round++) {
+    currentRoundKey = rooms.request(roomId, host, 'next', { roundKey: currentRoundKey }).roundKey;
+    time += 189000;
+  }
+  await runInNewContext('poll();', context);
+  assert.equal(summary.hidden, false);
+  assert.match(summary.innerHTML, /id="match-winner">阿杰（B）赢了！/);
+  assert.match(summary.innerHTML, /<caption>整局统计<\/caption>/);
+  assert.match(summary.innerHTML, /全场最快<\/strong> 小林&lt;牌&gt;（A）、阿杰（B） · 0.00 秒/);
 });

@@ -17,8 +17,12 @@ function reject(status, code, message) {
   throw new GameError(status, code, message);
 }
 
+function matchStats() {
+  return { firstCount: 0, bestTimeMs: null, totalTimeMs: 0, confirmations: 0, bestHandCount: 0, speedPoints: 0 };
+}
+
 function player(token) {
-  return { token, name: '', ready: false, score: 0 };
+  return { token, name: '', ready: false, score: 0, stats: matchStats() };
 }
 
 function startRound(room, now, boardFactory) {
@@ -38,8 +42,18 @@ function reveal(room, elapsedAt) {
   const players = room.players.map((player, index) => {
     const change = points[index] + speed[index];
     player.score += change;
+    const submission = room.submissions[index];
+    const stats = player.stats;
+    stats.speedPoints += speed[index];
+    if (reachedBest[index]) stats.bestHandCount++;
+    if (submission) {
+      if (submission.order === 1) stats.firstCount++;
+      stats.confirmations++;
+      stats.totalTimeMs += submission.elapsedMs;
+      stats.bestTimeMs = Math.min(stats.bestTimeMs ?? Infinity, submission.elapsedMs);
+    }
     return {
-      submission: room.submissions[index],
+      submission,
       reachedBest: reachedBest[index],
       handPoints: points[index],
       speedPoints: speed[index],
@@ -82,6 +96,14 @@ function view(room, index, now) {
     community: room.phase === 'pick' || revealed ? room.board.community : null,
     ownSubmission: room.submissions[index] ? { picks: room.submissions[index].picks } : null,
     result: revealed ? room.result : null,
+    matchStats: room.phase === 'finished' ? room.players.map(({ stats }) => ({
+      firstCount: stats.firstCount,
+      bestTimeMs: stats.bestTimeMs,
+      averageTimeMs: stats.confirmations ? stats.totalTimeMs / stats.confirmations : null,
+      bestHandCount: stats.bestHandCount,
+      speedPoints: stats.speedPoints,
+      timeouts: room.round - stats.confirmations,
+    })) : null,
   };
 }
 
@@ -195,7 +217,11 @@ export function createRooms({ clock = Date.now, boardFactory = deal } = {}) {
             declaration = payload.declaration;
           }
           const hand = original.map(card => JOKERS.includes(card) ? declaration : card);
-          room.submissions[index] = { picks, pocket, declaration, hand, rank: rankHand(hand), order: ++room.order };
+          const pickStartedAt = room.deadline - room.settings.pickSeconds * 1000;
+          room.submissions[index] = {
+            picks, pocket, declaration, hand, rank: rankHand(hand), order: ++room.order,
+            elapsedMs: Math.max(0, now - pickStartedAt),
+          };
           if (room.submissions.every(Boolean)) reveal(room, now);
           break;
         }
@@ -216,7 +242,7 @@ export function createRooms({ clock = Date.now, boardFactory = deal } = {}) {
           room.board = null;
           room.result = null;
           room.submissions = [null, null];
-          for (const person of room.players) Object.assign(person, { ready: false, score: 0 });
+          for (const person of room.players) Object.assign(person, { ready: false, score: 0, stats: matchStats() });
           break;
         default:
           reject(404, 'ACTION', '操作不存在。');
