@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f3eb">
+  <title>记忆牌局 · 双人记忆德扑</title>
+  <meta name="description" content="两人同桌，记住九张牌。用两张记忆牌和三张公共牌比出胜负。">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="shell topbar">
+    <a class="brand" href="/" aria-label="记忆牌局首页">
+      <span class="brand-mark" aria-hidden="true">♠</span>
+      <span>记忆牌局 <small>MEMORY HOLD’EM</small></span>
+    </a>
+    <button class="button outline rules-button" type="button" id="rules-button">游戏规则</button>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <div>
+        <h1 id="title">双人记忆德扑</h1>
+        <p id="subtitle">看九张，记位置，组出最强的五张牌。</p>
+      </div>
+      <span id="room-tag" class="room-tag" hidden></span>
+    </div>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <div class="layout">
+      <section id="table" class="table" aria-label="牌桌"></section>
+      <aside id="sidebar" class="sidebar" aria-label="房间控制"></aside>
+    </div>
+    <footer class="footer">
+      <span class="suits" aria-hidden="true">♠ ♡ ♢ ♣</span>
+      <span>记忆牌局</span>
+    </footer>
+  </main>
+  <dialog id="rules">
+    <div class="dialog-head">
+      <h2>游戏规则</h2>
+      <form method="dialog"><button class="button outline" type="submit">关闭</button></form>
+    </div>
+    <ol>
+      <li>在倒计时内记住桌上九张牌和它们的位置。</li>
+      <li>牌扣下后，翻出三张公共牌。选两个位置，和三张公共牌组成一手五张牌，再点确认。两人可以选同样的位置。</li>
+      <li>启用大小王时，桌面每轮最多出现一张王。用到王时声明点数和花色。王只能代替本轮未发到桌面的标准牌，声明有误可在选牌时间内修改重试。</li>
+      <li>只有一人达到全场最强时，该玩家得 3 分，先确认再加 1 分。其余情况赢家得 2 分，平局各得 0 分，先确认者另得 1 分。</li>
+      <li>超时未确认视为弃权。仅一人确认时，该玩家得 4 分（全场最强）或 3 分。两人都弃权时各得 0 分。</li>
+      <li>打完设定轮数后，总分较高的一方获胜。同分则平局。</li>
+    </ol>
+  </dialog>
+  <noscript>请启用 JavaScript 后进入牌桌。</noscript>
+</body>
+</html>
