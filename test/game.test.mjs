@@ -113,7 +113,7 @@ test('two seats, settings ownership, consent reset, hidden board and submissions
   assert.equal(waiting.deadline, active.deadline);
   assert.equal(waiting.ownSubmission, null);
   assert.equal(waiting.result, null);
-  assert.deepEqual(Object.keys(waiting.players[1]).sort(), ['confirmed', 'ready', 'score']);
+  assert.deepEqual(Object.keys(waiting.players[1]).sort(), ['confirmed', 'name', 'ready', 'score']);
   const result = a('confirm', { roundKey, picks: [0, 1], declaration: 'JH' });
   assert.equal(result.phase, 'finished');
   assert.deepEqual(result.players.map(player => player.score), [3, 0]);
@@ -149,6 +149,9 @@ test('deadline derives from prior phase even if both clients disconnect, and lat
 test('host can start a fresh game after an intermediate result with the same seats', () => {
   const { id, a, b, jump } = setup();
   b('join');
+  b('name', { name: '  小林  ' });
+  assert.equal(a('state').players[1].name, '小林');
+  assert.throws(() => a('name', { name: 'a'.repeat(25) }), { code: 'NAME' });
   const previous = { memorySeconds: 1, pickSeconds: 3, rounds: 5, jokers: true };
   a('settings', previous);
   a('ready', { ready: true });
@@ -171,6 +174,9 @@ test('host can start a fresh game after an intermediate result with the same sea
   assert.deepEqual(reset.settings, previous);
   assert.deepEqual(b('state').players.map(player => [player.ready, player.score]), [[false, 0], [false, 0]]);
   assert.equal(b('state').you, 1);
+  assert.equal(reset.players[1].name, '小林');
+  b('name', { name: '' });
+  assert.equal(a('state').players[1].name, '');
   assert.throws(() => a('start'), { code: 'NOT_READY' });
   const customized = { memorySeconds: 12, pickSeconds: 90, rounds: 3, jokers: false };
   a('settings', customized);

@@ -18,7 +18,7 @@ function reject(status, code, message) {
 }
 
 function player(token) {
-  return { token, ready: false, score: 0 };
+  return { token, name: '', ready: false, score: 0 };
 }
 
 function startRound(room, now, boardFactory) {
@@ -73,6 +73,7 @@ function view(room, index, now) {
     deadline: room.deadline,
     settings: room.settings,
     players: room.players.map((person, seat) => person && ({
+      name: person.name,
       ready: person.ready,
       score: person.score,
       confirmed: Boolean(room.submissions[seat]),
@@ -136,6 +137,15 @@ export function createRooms({ clock = Date.now, boardFactory = deal } = {}) {
         case 'state':
         case 'join':
           break;
+        case 'name': {
+          if (room.phase !== 'lobby') reject(409, 'PHASE', '请在开局前设置昵称。');
+          const name = typeof payload.name === 'string' ? payload.name.trim() : null;
+          if (name === null || name.length > 24 || /[\x00-\x1f\x7f]/.test(name)) {
+            reject(400, 'NAME', '请填写 24 字符以内的单行昵称。');
+          }
+          room.players[index].name = name;
+          break;
+        }
         case 'ready':
           if (room.phase !== 'lobby') reject(409, 'PHASE', '本局已经开始。');
           if (typeof payload.ready !== 'boolean') reject(400, 'READY', '参赛选项无效。');

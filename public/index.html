@@ -16,7 +16,7 @@
       <span class="brand-mark" aria-hidden="true">♠</span>
       <span>记忆牌局 <small>MEMORY HOLD’EM</small></span>
     </a>
-    <button class="button outline rules-button" type="button" id="rules-button">游戏规则</button>
+    <button class="button outline rules-button" type="button" id="rules-button" aria-haspopup="dialog">规则</button>
   </header>
   <main class="shell">
     <div class="intro">
@@ -36,19 +36,27 @@
       <span>记忆牌局</span>
     </footer>
   </main>
-  <dialog id="rules">
+  <dialog id="rules" aria-labelledby="rules-title">
     <div class="dialog-head">
-      <h2>游戏规则</h2>
+      <h2 id="rules-title">游戏规则</h2>
       <form method="dialog"><button class="button outline" type="submit">关闭</button></form>
     </div>
     <ol>
       <li>在倒计时内记住桌上九张牌和它们的位置。</li>
       <li>牌扣下后，翻出三张公共牌。选两个位置，和三张公共牌组成一手五张牌，再点确认。两人可以选同样的位置。</li>
-      <li>启用大小王时，桌面每轮最多出现一张王。用到王时声明点数和花色。王只能代替本轮未发到桌面的标准牌，声明有误可在选牌时间内修改重试。</li>
       <li>只有一人达到全场最强时，该玩家得 3 分，先确认再加 1 分。其余情况赢家得 2 分，平局各得 0 分，先确认者另得 1 分。</li>
       <li>超时未确认视为弃权。仅一人确认时，该玩家得 4 分（全场最强）或 3 分。两人都弃权时各得 0 分。</li>
       <li>打完设定轮数后，总分较高的一方获胜。同分则平局。</li>
     </ol>
+    <section class="joker-rules" aria-labelledby="joker-rules-title">
+      <h3 id="joker-rules-title">大小王怎么用</h3>
+      <ul>
+        <li>启用大小王后，每轮最多有一张王，可能在九张记忆牌或三张公共牌里。你的五张牌用到了王，就要在确认前选择它代表的点数和花色。公共牌里的王由两位玩家各自声明。</li>
+        <li>只要点数和花色都与桌上某张牌相同，声明就无效。比如红桃 A 已经在三张公共牌里，或在九张记忆牌里，即使你没选那张记忆牌，王也不能作红桃 A。</li>
+        <li>可以声明成任何本轮没发到桌面的标准牌。比如桌上只有红桃 A，而黑桃 A 没发出来，王就可以作黑桃 A。</li>
+        <li>下拉菜单会显示所有点数和花色。系统在点「确认手牌」时才检查。缺少点数或花色、或声明重复牌时，确认不会生效。你可以在倒计时结束前修改并重试，超时仍未有效确认则弃权。</li>
+      </ul>
+    </section>
   </dialog>
   <noscript>请启用 JavaScript 后进入牌桌。</noscript>
 </body>

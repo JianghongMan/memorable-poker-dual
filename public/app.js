@@ -27,6 +27,7 @@ let picks = [];
 let rank = '';
 let suit = '';
 let settingsDraft = null;
+let nameDraft = null;
 let storage;
 
 try {
@@ -90,12 +91,13 @@ function accept({ data, latency }) {
     rank = '';
     suit = '';
     settingsDraft = null;
+    nameDraft = null;
   }
   // Confirmation updates only the live status, keeping the other player's controls in place.
   const nextSignature = JSON.stringify({
     ...data,
     serverTime: undefined,
-    players: data.players.map(player => player && { ready: player.ready, score: player.score }),
+    players: data.players.map(player => player && { name: player.name, ready: player.ready, score: player.score }),
   });
   deadline = data.deadline === null ? null : performance.now() + data.deadline - data.serverTime - latency;
   if (state?.phase === 'pick' && data.phase !== 'pick' && issueKind === 'confirm') showIssue();
@@ -166,12 +168,23 @@ function renderTable() {
   updateTimer();
 }
 
+function escapeHtml(value) {
+  const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return value.replace(/[&<>"']/g, character => entities[character]);
+}
+
+function playerLabel(index) {
+  const seat = index === 0 ? 'A' : 'B';
+  const name = state?.players[index]?.name;
+  return name ? escapeHtml(name) + '（' + seat + '）' : '玩家 ' + seat;
+}
+
 function players() {
   return '<section class="panel seats"><h2>同桌玩家</h2>' + [0, 1].map(index => {
     const seat = state?.players[index];
     const status = !seat ? '空座' : state.phase === 'lobby' ? (seat.ready ? '已准备' : '未准备') : '累计分';
     return '<div class="seat"><span class="seat-icon seat-' + index + '" aria-hidden="true">' + (index === 0 ? '♠' : '♥') +
-      '</span><div><strong>玩家 ' + (index === 0 ? 'A' : 'B') + '</strong>' +
+      '</span><div><strong>' + playerLabel(index) + '</strong>' +
       (state?.you === index ? '<small>你</small>' : '') + '<div class="seat-status">' + status + '</div></div>' +
       (state?.phase !== 'lobby' && seat ? '<b class="score">' + seat.score + '</b>' : '') + '</div>';
   }).join('') + '</section>';
@@ -216,14 +229,14 @@ function resultPanel() {
   const { best, players: scores } = state.result;
   const finished = state.phase === 'finished';
   const totals = state.players.map(player => player.score);
-  const ending = totals[0] === totals[1] ? '整局平局' : '玩家 ' + (totals[0] > totals[1] ? 'A' : 'B') + ' 获胜';
+  const ending = totals[0] === totals[1] ? '整局平局' : playerLabel(totals[0] > totals[1] ? 0 : 1) + ' 获胜';
   const summary = scores.map((entry, index) => {
     const selected = entry.submission;
     const hand = selected ? hands[selected.rank[0]] + ' · 位置 ' + selected.picks.map(position => position + 1).join('、') +
       (selected.declaration ? ' · 王作' + labelCard(selected.declaration) : '') : '超时弃权';
     const breakdown = (entry.reachedBest ? '全场最强' : '') +
       (entry.handPoints ? ' 牌力 +' + entry.handPoints : '') + (entry.speedPoints ? ' 速度 +' + entry.speedPoints : '');
-    return '<div class="result-row"><div><strong>玩家 ' + (index === 0 ? 'A' : 'B') + '</strong><p>' + hand +
+    return '<div class="result-row"><div><strong>' + playerLabel(index) + '</strong><p>' + hand +
       '</p>' + (breakdown ? '<small>' + breakdown + '</small>' : '') + '</div><b>+' + entry.points + '</b></div>';
   }).join('');
   const controls = finished
@@ -258,7 +271,10 @@ function lobby() {
     '<label class="setting-row option"><span><strong>启用大小王</strong><small>每轮最多出现一张王</small></span><input type="checkbox" name="jokers" ' +
     (settings.jokers ? 'checked ' : '') + (host ? '' : 'disabled') + '></label>' +
     (host ? '<button type="submit" class="button outline wide" ' + (!settingsDraft ? 'disabled' : '') + '>保存设置</button>' : '') +
-    '</form><label class="ready-row"><input type="checkbox" id="ready" ' + (state.players[state.you].ready ? 'checked' : '') +
+    '</form><form class="player-name" id="player-name"><label for="nickname">你的昵称 <small>（选填）</small></label>' +
+    '<div><input type="text" id="nickname" name="nickname" maxlength="24" autocomplete="nickname" value="' +
+    escapeHtml(nameDraft ?? (state.players[state.you].name ?? '')) + '"><button type="submit" class="button outline">保存昵称</button></div></form>' +
+    '<label class="ready-row"><input type="checkbox" id="ready" ' + (state.players[state.you].ready ? 'checked' : '') +
     '><span>参加本局</span></label>' +
     (host ? '<button type="button" class="button primary wide" data-action="start" aria-describedby="start-hint" ' +
       (startHint ? 'disabled' : '') + '>开始游戏</button><p id="start-hint" class="lobby-wait" role="status"' +
@@ -346,6 +362,10 @@ async function mutate(action, body = {}) {
       locationUrl.searchParams.set('room', roomId);
       history.replaceState(null, '', locationUrl);
     }
+    if (action === 'name' && nameDraft === body.name) {
+      nameDraft = null;
+      screenSignature = '';
+    }
     if (action === 'settings') {
       settingsDraft = null;
       screenSignature = '';
@@ -407,6 +427,7 @@ sidebar.addEventListener('click', event => {
 
 sidebar.addEventListener('input', event => {
   const target = event.target;
+  if (target.id === 'nickname') nameDraft = target.value;
   if (target.id === 'rank') rank = target.value;
   if (target.id === 'suit') suit = target.value;
   if ((target.id === 'rank' || target.id === 'suit') && issueKind === 'confirm') showIssue();
@@ -431,9 +452,15 @@ sidebar.addEventListener('change', event => {
 });
 
 sidebar.addEventListener('submit', event => {
-  if (event.target.id !== 'settings') return;
-  event.preventDefault();
-  if (settingsDraft) void mutate('settings', settingsDraft);
+  if (event.target.id === 'player-name') {
+    event.preventDefault();
+    const name = event.target.elements.nickname.value;
+    nameDraft = name;
+    void mutate('name', { name });
+  } else if (event.target.id === 'settings') {
+    event.preventDefault();
+    if (settingsDraft) void mutate('settings', settingsDraft);
+  }
 });
 
 $('#rules-button').addEventListener('click', () => $('#rules').showModal());

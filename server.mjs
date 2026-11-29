@@ -10,7 +10,7 @@ const assets = {
   '/styles.css': ['styles.css', 'text/css; charset=utf-8'],
   '/favicon.svg': ['favicon.svg', 'image/svg+xml'],
 };
-const actions = new Set(['join', 'ready', 'settings', 'start', 'confirm', 'next', 'rematch']);
+const actions = new Set(['join', 'name', 'ready', 'settings', 'start', 'confirm', 'next', 'rematch']);
 
 function json(response, status, body) {
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });

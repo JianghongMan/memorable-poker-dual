@@ -30,6 +30,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 }
 .shell { width: min(1152px, calc(100% - 64px)); margin-inline: auto; }
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
   min-height: 74px;
   border-bottom: 1px solid var(--line);
   display: flex;
@@ -167,6 +171,12 @@ h1, h2, h3, p { margin: 0; }
 .option small { display: block; margin-top: 3px; }
 .option { padding-block: 8px; }
 input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--green); }
+.player-name { margin-top: 14px; font-size: 0.9375rem; }
+.player-name label { display: block; margin-bottom: 6px; font-weight: 700; }
+.player-name small { color: var(--muted); font-weight: 400; }
+.player-name div { display: flex; gap: 8px; }
+.player-name input { min-width: 0; flex: 1; padding: 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
+.seat strong, .result-row strong, .results h2 { overflow-wrap: anywhere; }
 .ready-row { display: flex; align-items: center; gap: 10px; padding: 12px; margin-top: 14px; background: #eef2e9; border-radius: 9px; font-size: 0.9375rem; font-weight: 700; cursor: pointer; }
 .lobby-wait { font-size: 0.875rem; }
 .seat { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-top: 12px; }
@@ -203,7 +213,8 @@ legend { padding: 0; margin-bottom: 8px; font-size: 0.875rem; font-weight: 700; 
 dialog { width: min(560px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 15px; background: var(--card); color: var(--ink); padding: 21px; }
 dialog::backdrop { background: #0e201bc0; }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
-dialog ol { padding-inline-start: 23px; line-height: 1.65; }
+.joker-rules { border-top: 1px solid var(--line); padding-top: 13px; }
+dialog ol, dialog ul { padding-inline-start: 23px; line-height: 1.65; }
 dialog li + li { margin-top: 8px; }
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr) minmax(255px, 310px); gap: 14px; }

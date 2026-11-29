@@ -32,6 +32,7 @@
 | `POST /api/rooms` | 创建房间 |
 | `POST /api/rooms/:id/join` | 加入空座或恢复既有座位 |
 | `GET /api/rooms/:id` | 获取指定座位可见的状态 |
+| `POST /api/rooms/:id/name` | 开局前设置自己的 `{ name }`。空字符串恢复默认座位名。 |
 | `POST /api/rooms/:id/ready` | `{ ready }` |
 | `POST /api/rooms/:id/settings` | 房主更新 `{ memorySeconds, pickSeconds, rounds, jokers }` |
 | `POST /api/rooms/:id/start` | 房主开局 |

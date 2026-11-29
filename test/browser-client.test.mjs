@@ -15,6 +15,9 @@ test('client renders lobby settings and updates the opponent’s confirmation wi
 
   const origin = 'http://127.0.0.1:' + server.address().port;
   const source = await fetch(origin + '/app.js').then(response => response.text());
+  const page = await fetch(origin).then(response => response.text());
+  assert.match(page, /id="rules-button"[^>]*>规则/);
+  assert.match(page, /即使你没选那张记忆牌，王也不能作红桃 A/);
   const listeners = new Map();
   const element = () => ({
     dataset: {},
@@ -59,6 +62,10 @@ test('client renders lobby settings and updates the opponent’s confirmation wi
   assert.match(currentUrl.searchParams.get('room'), /^[\w-]{12}$/);
   assert.match(sidebar.innerHTML, /房间设置/);
   assert.match(sidebar.innerHTML, /name="memorySeconds"/);
+  assert.match(sidebar.innerHTML, /id="nickname"/);
+  await runInNewContext('mutate("name", { name: "小林<牌>" });', context);
+  assert.match(sidebar.innerHTML, /小林&lt;牌&gt;（A）/);
+  assert.doesNotMatch(sidebar.innerHTML, /小林<牌>/);
   assert.equal(nodes['#notice'].hidden, true);
 
   const save = { disabled: true };
