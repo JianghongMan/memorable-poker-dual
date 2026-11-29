@@ -77,7 +77,13 @@ h1, h2, h3, p { margin: 0; }
 .clock span { display: block; font-size: 0.875rem; color: #e1dcc6; }
 .clock strong { font: 700 clamp(1.45rem, 4vw, 2rem) var(--mono); }
 .clock strong.urgent { color: #ffb9ac; }
-.card-grid { width: min(100%, 553px); display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; margin: 34px auto 0; }
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 192px);
+  gap: 8px 12px;
+  margin: 22px auto 0;
+}
 .card {
   display: grid;
   place-items: center;
@@ -198,7 +204,6 @@ dialog::backdrop { background: #0e201bc0; }
 dialog ol { padding-inline-start: 23px; line-height: 1.65; }
 dialog li + li { margin-top: 8px; }
 @media (max-width: 900px) {
-  .card-grid { grid-template-columns: repeat(3, minmax(0, 55px)); width: fit-content; gap: 8px 12px; margin-top: 22px; }
   .layout { grid-template-columns: minmax(0, 1fr) minmax(255px, 310px); gap: 14px; }
 }
 @media (max-width: 620px) {
@@ -209,6 +214,6 @@ dialog li + li { margin-top: 8px; }
   body[data-screen="lobby"] .sidebar { grid-row: 1; }
   .felt { padding-block: 16px; }
   .felt-head { margin-bottom: 12px; }
-  .card-grid { margin-top: 13px; grid-template-columns: repeat(3, minmax(0, 50px)); }
+  .card-grid { width: min(100%, 174px); margin-top: 13px; }
   .felt-divider { margin-top: 19px; }
 }
