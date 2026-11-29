@@ -67,9 +67,19 @@ async function api(action, token, body) {
 function showIssue(message = '', kind = 'error') {
   issue = message;
   issueKind = kind;
-  notice.textContent = issue;
-  notice.hidden = !issue;
+  renderNotice();
+}
+
+function renderNotice() {
+  const inline = $('#confirm-error');
+  const useInline = issueKind === 'confirm' && inline;
+  notice.textContent = useInline ? '' : issue;
+  notice.hidden = !issue || Boolean(useInline);
   notice.dataset.kind = issueKind;
+  if (inline) {
+    inline.textContent = useInline ? issue : '';
+    inline.hidden = !useInline || !issue;
+  }
 }
 
 function accept({ data, latency }) {
@@ -83,6 +93,7 @@ function accept({ data, latency }) {
   }
   const nextSignature = JSON.stringify({ ...data, serverTime: undefined });
   deadline = data.deadline === null ? null : performance.now() + data.deadline - data.serverTime - latency;
+  if (state?.phase === 'pick' && data.phase !== 'pick' && issueKind === 'confirm') showIssue();
   state = data;
   if (nextSignature !== screenSignature) {
     screenSignature = nextSignature;
@@ -176,7 +187,7 @@ function selection() {
         selectOptions(Object.entries(suits).map(([key, value]) => [key, value[0] + ' ' + value[1]])) +
         '</select></label></div></fieldset>' : '') +
       '<button type="button" class="button primary wide" data-action="confirm" ' +
-      (picks.length !== 2 ? 'disabled' : '') + '>确认手牌</button>') + '</section>';
+      (picks.length !== 2 ? 'disabled' : '') + '>确认手牌</button><p id="confirm-error" class="inline-error" role="status" hidden></p>') + '</section>';
 }
 
 function pickedSummary() {
@@ -249,6 +260,7 @@ function render() {
   tag.textContent = roomId ? '房间 · ' + roomId : '';
   if ($('#rank')) $('#rank').value = rank;
   if ($('#suit')) $('#suit').value = suit;
+  renderNotice();
   document.body.setAttribute('aria-busy', String(busy));
 }
 
@@ -310,7 +322,7 @@ async function mutate(action, body = {}) {
     }
     accept(result);
   } catch (error) {
-    showIssue(error.code ? error.message : '提交失败，请检查连接后重试。');
+    showIssue(error.code ? error.message : '提交失败，请检查连接后重试。', action === 'confirm' ? 'confirm' : 'error');
     if (action === 'ready') render();
   } finally {
     busy = false;
@@ -340,7 +352,7 @@ table.addEventListener('click', event => {
   button.setAttribute('aria-pressed', String(picks.includes(index)));
   $('#picked').textContent = pickedSummary();
   $('[data-action="confirm"]').disabled = picks.length !== 2;
-  if (issueKind === 'error') showIssue();
+  if (issueKind === 'confirm') showIssue();
 });
 
 sidebar.addEventListener('click', event => {
@@ -357,6 +369,7 @@ sidebar.addEventListener('input', event => {
   const target = event.target;
   if (target.id === 'rank') rank = target.value;
   if (target.id === 'suit') suit = target.value;
+  if ((target.id === 'rank' || target.id === 'suit') && issueKind === 'confirm') showIssue();
   if (target.form?.id !== 'settings') return;
   const form = target.form;
   settingsDraft = Object.fromEntries(settingRows.map(([key]) => [key, form.elements[key].valueAsNumber]));
@@ -380,10 +393,9 @@ sidebar.addEventListener('submit', event => {
 
 $('#rules-button').addEventListener('click', () => $('#rules').showModal());
 render();
-void poll();
 async function repeatPoll() {
   await poll();
   setTimeout(repeatPoll, 400);
 }
-setTimeout(repeatPoll, 400);
+void repeatPoll();
 setInterval(updateTimer, 180);

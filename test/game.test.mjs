@@ -162,7 +162,8 @@ test('a public Joker can be declared differently by each player', () => {
 });
 
 test('HTTP serves the client and independent seats can share a room using only its invite ID', async t => {
-  const server = createGameServer();
+  let time = 0;
+  const server = createGameServer({ rooms: createRooms({ clock: () => time, boardFactory: () => board }) });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -179,12 +180,30 @@ test('HTTP serves the client and independent seats can share a room using only i
   const page = await fetch(origin + '/?room=' + id);
   assert.match(await page.text(), /双人记忆德扑/);
   assert.equal(page.headers.get('cache-control'), 'no-store');
+  for (const [asset, type] of [['/app.js', 'text/javascript'], ['/styles.css', 'text/css'], ['/favicon.svg', 'image/svg+xml']]) {
+    const response = await fetch(origin + asset);
+    assert.equal(response.status, 200);
+    assert.ok(response.headers.get('content-type').startsWith(type));
+    await response.arrayBuffer();
+  }
   assert.equal((await request(room, 'GET', 'b')).status, 401);
   const guest = await request(room + '/join', 'POST', 'b');
   assert.equal((await guest.json()).you, 1);
+  const settings = await request(room + '/settings', 'POST', 'a',
+    { memorySeconds: 15, pickSeconds: 180, rounds: 1, jokers: true });
+  assert.equal(settings.status, 200);
   await Promise.all([request(room + '/ready', 'POST', 'a', { ready: true }),
     request(room + '/ready', 'POST', 'b', { ready: true })]);
   const started = await request(room + '/start', 'POST', 'a');
-  assert.equal((await started.json()).memory.length, 9);
+  const startState = await started.json();
+  assert.equal(startState.memory.length, 9);
   assert.equal((await request(room, 'GET', 'b').then(response => response.json())).phase, 'memory');
+  time = 15000;
+  const first = await request(room + '/confirm', 'POST', 'a', { roundKey: startState.roundKey, picks: [0, 1], declaration: 'JH' });
+  assert.deepEqual((await first.json()).ownSubmission, { picks: [0, 1] });
+  const second = await request(room + '/confirm', 'POST', 'b', { roundKey: startState.roundKey, picks: [0, 1], declaration: 'JH' });
+  assert.equal(second.status, 200);
+  const final = await second.json();
+  assert.equal(final.phase, 'finished');
+  assert.deepEqual(final.players.map(seat => seat.score), [1, 0]);
 });
