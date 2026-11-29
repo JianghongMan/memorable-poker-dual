@@ -96,8 +96,8 @@ function accept({ data, latency }) {
   if (state?.phase === 'pick' && data.phase !== 'pick' && issueKind === 'confirm') showIssue();
   state = data;
   if (nextSignature !== screenSignature) {
-    screenSignature = nextSignature;
     render();
+    screenSignature = nextSignature;
   }
   updateTimer();
 }
@@ -222,7 +222,7 @@ function lobby() {
   const host = state.you === 0;
   const settings = settingsDraft ?? state.settings;
   const canStart = state.players.every(player => player?.ready);
-  const marks = settingsRows.map(([key, label, unit, min, max]) => '<label class="setting-row"><span>' + label +
+  const marks = settingRows.map(([key, label, unit, min, max]) => '<label class="setting-row"><span>' + label +
     '</span><span class="setting-value">' + (host ? '<input type="number" inputmode="numeric" required name="' + key +
       '" min="' + min + '" max="' + max + '" value="' + (Number.isFinite(settings[key]) ? settings[key] : '') + '">' :
       '<strong>' + settings[key] + '</strong>') + '<small>' + unit + '</small></span></label>').join('');
@@ -296,6 +296,7 @@ async function mutate(action, body = {}) {
   pollEpoch++;
   showIssue();
   document.body.setAttribute('aria-busy', 'true');
+  let responseReceived = false;
   try {
     let token = ownToken();
     if (action === 'create') {
@@ -306,6 +307,7 @@ async function mutate(action, body = {}) {
       storage.setItem(seatKey() + ':pending', token);
     }
     const result = await api(action, token, body);
+    responseReceived = true;
     if (action === 'create' || action === 'join') {
       roomId = result.data.id;
       storage.setItem(seatKey(), token);
@@ -322,7 +324,12 @@ async function mutate(action, body = {}) {
     }
     accept(result);
   } catch (error) {
-    showIssue(error.code ? error.message : '提交失败，请检查连接后重试。', action === 'confirm' ? 'confirm' : 'error');
+    if (responseReceived) {
+      console.error('Failed to update the game after ' + action, error);
+      showIssue('服务器已处理操作，但页面更新失败。请刷新页面。');
+    } else {
+      showIssue(error.code ? error.message : '提交失败，请检查连接后重试。', action === 'confirm' ? 'confirm' : 'error');
+    }
     if (action === 'ready') render();
   } finally {
     busy = false;
